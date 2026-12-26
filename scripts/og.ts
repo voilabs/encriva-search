@@ -6,13 +6,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const root = join(import.meta.dir, '..'), pub = join(root, 'web', 'public'), out = join(pub, 'og');
+const root = join(import.meta.dir, '..'),
+    pub = join(root, 'web', 'public'),
+    out = join(pub, 'og');
 const chrome = [
-  process.env.CHROME,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    process.env.CHROME,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
 ].find((p) => p && Bun.file(p).size > 0);
 if (!chrome) throw new Error('No Chrome or Edge found: set CHROME to its path.');
 
@@ -38,14 +42,29 @@ body{display:flex;background:#f7f7f5}
 mkdirSync(out, { recursive: true });
 const work = mkdtempSync(join(tmpdir(), 'encriva-og-'));
 try {
-  const html = join(work, 'banner.html'), png = join(out, 'banner.png');
-  writeFileSync(html, page);
-  const run = Bun.spawnSync([chrome, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${join(work, 'profile')}`,
-    '--allow-file-access-from-files', '--force-device-scale-factor=1', '--window-size=1200,630', '--virtual-time-budget=3000',
-    `--screenshot=${png}`, pathToFileURL(html).href], { stdout: 'ignore', stderr: 'ignore' });
-  if (!Bun.file(png).size) throw new Error(`no picture (exit ${run.exitCode})`);
-  console.log(`og/banner.png  ${Bun.file(png).size} bytes`);
-  copyFileSync(png, join(pub, 'og.png'));
+    const html = join(work, 'banner.html'),
+        png = join(out, 'banner.png');
+    writeFileSync(html, page);
+    const run = Bun.spawnSync(
+        [
+            chrome,
+            '--headless=new',
+            '--disable-gpu',
+            '--hide-scrollbars',
+            '--no-first-run',
+            `--user-data-dir=${join(work, 'profile')}`,
+            '--allow-file-access-from-files',
+            '--force-device-scale-factor=1',
+            '--window-size=1200,630',
+            '--virtual-time-budget=3000',
+            `--screenshot=${png}`,
+            pathToFileURL(html).href,
+        ],
+        { stdout: 'ignore', stderr: 'ignore' },
+    );
+    if (!Bun.file(png).size) throw new Error(`no picture (exit ${run.exitCode})`);
+    console.log(`og/banner.png  ${Bun.file(png).size} bytes`);
+    copyFileSync(png, join(pub, 'og.png'));
 } finally {
-  rmSync(work, { recursive: true, force: true });
+    rmSync(work, { recursive: true, force: true });
 }

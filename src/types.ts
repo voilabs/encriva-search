@@ -2,38 +2,38 @@
 
 /** One result as an engine gives it. Engines of some categories add fields of their own. */
 export type Result = {
-  url: string;
-  title: string;
-  content?: string;
-  /** Thumbnail (web, news, videos) and full image (images). */
-  thumb?: string;
-  img?: string;
-  /** Image size in pixels. */
-  w?: number;
-  h?: number;
-  /** Media length, normalised to m:ss or h:mm:ss. */
-  length?: string | number;
-  date?: string;
-  author?: string;
-  size?: string;
-  lang?: string;
-  [extra: string]: unknown;
+    url: string;
+    title: string;
+    content?: string;
+    /** Thumbnail (web, news, videos) and full image (images). */
+    thumb?: string;
+    img?: string;
+    /** Image size in pixels. */
+    w?: number;
+    h?: number;
+    /** Media length, normalised to m:ss or h:mm:ss. */
+    length?: string | number;
+    date?: string;
+    author?: string;
+    size?: string;
+    lang?: string;
+    [extra: string]: unknown;
 };
 
 /** Search options the API and the engines share. */
 export type SearchOptions = {
-  page: number;
-  lang: string;
-  region?: string;
-  budget: number;
-  category: string;
-  safesearch: number;
-  time?: string;
-  img?: unknown;
-  engines?: string[];
-  exclude?: string[];
-  tor?: boolean;
-  [extra: string]: unknown;
+    page: number;
+    lang: string;
+    region?: string;
+    budget: number;
+    category: string;
+    safesearch: number;
+    time?: string;
+    img?: unknown;
+    engines?: string[];
+    exclude?: string[];
+    tor?: boolean;
+    [extra: string]: unknown;
 };
 
 /** An event a search sends while it runs. */

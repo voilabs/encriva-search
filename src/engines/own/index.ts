@@ -12,6 +12,22 @@ import { MAPS } from './maps.js';
 import { WEB } from './web.js';
 import type { CatalogEngine } from '../types.js';
 
-export const OWN_ENGINES: CatalogEngine[] = [...GENERAL, ...VIDEOS, ...IMAGES, ...CODE, ...NEWS, ...SCIENCE, ...FILES, ...MUSIC, ...SOCIAL, ...MAPS, ...WEB];
+export const OWN_ENGINES: CatalogEngine[] = [
+    ...GENERAL,
+    ...VIDEOS,
+    ...IMAGES,
+    ...CODE,
+    ...NEWS,
+    ...SCIENCE,
+    ...FILES,
+    ...MUSIC,
+    ...SOCIAL,
+    ...MAPS,
+    ...WEB,
+];
 /** One of them by id; throws at load if it is missing, so a typo cannot slip through. */
-export const own = (id: string): CatalogEngine => { const e = OWN_ENGINES.find((x) => x.id === id); if (!e) throw new Error('no engine ' + id); return e; };
+export const own = (id: string): CatalogEngine => {
+    const e = OWN_ENGINES.find((x) => x.id === id);
+    if (!e) throw new Error('no engine ' + id);
+    return e;
+};

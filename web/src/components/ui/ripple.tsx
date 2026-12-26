@@ -6,5 +6,7 @@ const touch = typeof window !== "undefined" && matchMedia("(pointer: coarse)").m
 
 /** A ripple where the parent was pressed. The parent must be positioned; corners are inherited. */
 export function Ripple() {
-  return useReducedMotionConfig() ? null : <Ink background={false} opacity={0.16} duration={700} hasTouch={touch} />;
+    return useReducedMotionConfig() ? null : (
+        <Ink background={false} opacity={0.16} duration={700} hasTouch={touch} />
+    );
 }

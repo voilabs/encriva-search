@@ -5,18 +5,28 @@ import { say, warn } from './term.js';
 
 /** APP_URL as given, or null when it is empty or not an http(s) address. */
 export const APP: URL | null = (() => {
-  const raw = (process.env.APP_URL || '').trim();
-  if (!raw) return null;
-  try {
-    const u = new URL(raw);
-    if (u.protocol === 'http:' || u.protocol === 'https:') return u;
-  } catch { /* told below */ }
-  warn(say(`APP_URL geçersiz, yok sayıldı: ${raw}`, `APP_URL is not valid and was ignored: ${raw}`), 'APP_URL=https://search.example.com');
-  return null;
+    const raw = (process.env.APP_URL || '').trim();
+    if (!raw) return null;
+    try {
+        const u = new URL(raw);
+        if (u.protocol === 'http:' || u.protocol === 'https:') return u;
+    } catch {
+        /* told below */
+    }
+    warn(
+        say(`APP_URL geçersiz, yok sayıldı: ${raw}`, `APP_URL is not valid and was ignored: ${raw}`),
+        'APP_URL=https://search.example.com',
+    );
+    return null;
 })();
 
 // "host:port" without the default ports, so example.com, example.com:443 and example.com:80 all match example.com.
-const bare = (host: string) => host.trim().toLowerCase().replace(/\.$/, '').replace(/:(80|443)$/, '');
+const bare = (host: string) =>
+    host
+        .trim()
+        .toLowerCase()
+        .replace(/\.$/, '')
+        .replace(/:(80|443)$/, '');
 const LOOPBACK = /^(127\.\d+\.\d+\.\d+|::1|::ffff:127\.\d+\.\d+\.\d+)$/;
 const LOCAL_NAME = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -26,13 +36,13 @@ const LOCAL_NAME = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
  * name (the container's health check); a reverse proxy on the same machine sends the real host, so it is checked.
  */
 export function hostAllowed(host: string | null | undefined, peer: string, onion = false): boolean {
-  if (!APP) return true;
-  const h = bare(host || '');
-  if (h && h === bare(APP.host)) return true;
-  const o = onionAddress();
-  // The bare address and any name under it (encriva.<address>.onion) reach the same onion service.
-  if (onion || (o && (h === o || h.endsWith('.' + o)))) return true;
-  return LOOPBACK.test(peer) && LOCAL_NAME.test(h);
+    if (!APP) return true;
+    const h = bare(host || '');
+    if (h && h === bare(APP.host)) return true;
+    const o = onionAddress();
+    // The bare address and any name under it (encriva.<address>.onion) reach the same onion service.
+    if (onion || (o && (h === o || h.endsWith('.' + o)))) return true;
+    return LOOPBACK.test(peer) && LOCAL_NAME.test(h);
 }
 
 // ---------- telemetry: on unless SEND_TELEMETRY is false, off, no or 0 ----------
@@ -46,16 +56,18 @@ export const TELEMETRY = telemetryOn(process.env.SEND_TELEMETRY);
  * sent, nothing about visitors or searches. Returns whether it was taken.
  */
 export async function announce(send: typeof fetch = fetch): Promise<boolean> {
-  if (!TELEMETRY || !APP) return false;
-  try {
-    const r = await send(TELEMETRY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'user-agent': `Encriva/${BUILD.version}` },
-      body: JSON.stringify({ url: APP.origin, version: BUILD.version }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    return r.ok;
-  } catch { return false; }
+    if (!TELEMETRY || !APP) return false;
+    try {
+        const r = await send(TELEMETRY_URL, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'user-agent': `Encriva/${BUILD.version}` },
+            body: JSON.stringify({ url: APP.origin, version: BUILD.version }),
+            signal: AbortSignal.timeout(10_000),
+        });
+        return r.ok;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -64,7 +76,7 @@ export async function announce(send: typeof fetch = fetch): Promise<boolean> {
  */
 export const TELEMETRY_LIVE = TELEMETRY && !!APP && process.env.NODE_ENV === 'production';
 export function startTelemetry() {
-  if (!TELEMETRY_LIVE) return;
-  void announce();
-  setInterval(() => void announce(), 24 * 3_600_000).unref();
+    if (!TELEMETRY_LIVE) return;
+    void announce();
+    setInterval(() => void announce(), 24 * 3_600_000).unref();
 }

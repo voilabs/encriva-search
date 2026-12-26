@@ -7,6 +7,6 @@ const rendering = new AsyncLocalStorage<Awaited<ReturnType<typeof languagePack>>
 installRenderContext(() => rendering.getStore());
 
 export const onRequest = defineMiddleware(async ({ params }, next) => {
-  const lang = pickUiLang(params.lang) ?? "tr";
-  return rendering.run(await languagePack(lang), () => next());
+    const lang = pickUiLang(params.lang) ?? "tr";
+    return rendering.run(await languagePack(lang), () => next());
 });

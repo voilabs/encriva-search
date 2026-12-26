@@ -1,14 +1,15 @@
 ---
-// What search engines and link previews read. The address of the site differs per server, so the tags that
-// need it (canonical, og:url, og:image, the WebSite data) are added by the server when it sends the page
-// (src/routes/seo.ts). Pages of searches and settings are left out of indexes: a search result page is
-// the user's words, and an index full of them would only send people to other people's searches.
 import { T, uiLang } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
 const { title, desc: description, locale, alt, index } = pageMeta(Astro.props.page, uiLang(), T);
 ---
+
 {/* Opt in before the external stylesheet loads, including on back navigation. */}
-<style is:inline>@view-transition { navigation: auto; }</style>
+<style is:inline>
+    @view-transition {
+        navigation: auto;
+    }
+</style>
 <title>{title}</title>
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
 <link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="Encriva" />
@@ -28,13 +29,19 @@ const { title, desc: description, locale, alt, index } = pageMeta(Astro.props.pa
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <script is:inline>
-  // A local preference can differ from the HTML chosen by Accept-Language.
-  try {
-    const root = document.documentElement;
-    const saved = JSON.parse(localStorage.getItem("encriva.settings.v1") || "{}").ui;
-    if (saved && saved !== root.lang && !root.hasAttribute("data-ui-locked") && !root.hasAttribute("data-ui-cookie") && !new URLSearchParams(location.search).has("uil")) {
-      root.classList.add("i18n-wait");
-      setTimeout(() => root.classList.remove("i18n-wait"), 1500);
-    }
-  } catch {}
+    // A local preference can differ from the HTML chosen by Accept-Language.
+    try {
+        const root = document.documentElement;
+        const saved = JSON.parse(localStorage.getItem("encriva.settings.v1") || "{}").ui;
+        if (
+            saved &&
+            saved !== root.lang &&
+            !root.hasAttribute("data-ui-locked") &&
+            !root.hasAttribute("data-ui-cookie") &&
+            !new URLSearchParams(location.search).has("uil")
+        ) {
+            root.classList.add("i18n-wait");
+            setTimeout(() => root.classList.remove("i18n-wait"), 1500);
+        }
+    } catch {}
 </script>

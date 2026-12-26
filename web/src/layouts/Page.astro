@@ -1,53 +1,108 @@
 ---
-// A plain page (privacy, credits) with the same theme bootstrap as the settings page: no flash, the user's theme and accent.
 import "@/styles/global.css";
 import { THEME_MAP, THEME_VARS } from "@/lib/themes";
 import { uiLang } from "@/lib/i18n";
 const { page } = Astro.props as { page: string };
 import Seo from "@/components/Seo.astro";
 ---
+
 <!doctype html>
 <html lang={uiLang()} data-render-ui={uiLang()} data-page={page}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="referrer" content="no-referrer" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#fafafa" />
-    <Seo page={page} />
-    <script is:inline define:vars={{ TM: THEME_MAP, VARS: THEME_VARS }}>
-      // Runs before paint: no light/dark flash. Preference lives only in localStorage.
-      (() => {
-        const m = matchMedia("(prefers-color-scheme: dark)");
-        const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } };
-        // The app was called "ara" at first: its keys (ara.*) move to encriva.* once, so nobody loses their settings.
-        try { for (const k of Object.keys(localStorage)) if (k.startsWith("ara.")) { const to = "encriva." + k.slice(4); if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k)); localStorage.removeItem(k); } } catch {}
-        // The accent was orange before; a theme switch could store it without anybody choosing it. Once, it makes way for the new default.
-        try { if (!localStorage.getItem("encriva.accent2")) { const o = read("encriva.settings.v1"); if (/^#f15a27$/i.test(o.accent || "")) { delete o.accent; localStorage.setItem("encriva.settings.v1", JSON.stringify(o)); } localStorage.setItem("encriva.accent2", "1"); } } catch {}
-        // The operator's look settings, as of the last visit: encriva.base are defaults, encriva.look cannot be changed.
-        const load = () => ({ ...read("encriva.base"), ...read("encriva.settings.v1"), ...read("encriva.look") });
-        // Dark text on a light accent (pastel themes), white on the others.
-        const ink = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.355 ? "#16161a" : "#ffffff"; };
-        // Theme and accent apply here too. Corners and text size do not: this page keeps its own shape,
-        // and the preview on the look page shows them.
-        const apply = () => {
-          const s = load(), t = s.theme || "system", mine = t === "custom" && s.customTheme?.css ? s.customTheme : null, own = mine ? [mine.vars?.background || (mine.dark ? "#121214" : "#fafafa"), !!mine.dark] : Object.hasOwn(TM, t) ? TM[t] : null, dark = own ? own[1] : t === "dark" || (t !== "light" && m.matches), el = document.documentElement;
-          el.classList.toggle("dark", dark);
-          if (own) el.dataset.theme = t; else delete el.dataset.theme;
-          // Only the colours of the user's own theme reach this page, so no CSS can lock them out of the settings.
-          for (const k of VARS) { const v = mine?.vars?.[k]; if (v) el.style.setProperty("--" + k, v); else el.style.removeProperty("--" + k); }
-          if (/^#[0-9a-f]{6}$/i.test(s.accent || "")) { el.style.setProperty("--user-accent", s.accent); el.style.setProperty("--user-ink", ink(s.accent)); } else { el.style.removeProperty("--user-accent"); el.style.removeProperty("--user-ink"); }
-          document.querySelector('meta[name="theme-color"]')?.setAttribute("content", own ? own[0] : dark ? "#121214" : "#fafafa");
-        };
-        window.__applyTheme = apply;
-        apply(); m.addEventListener("change", apply);
-      })();
-    </script>
-  </head>
-  <body class="bg-background text-foreground antialiased">
-    <slot />
-  </body>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="referrer" content="no-referrer" />
+        <meta name="color-scheme" content="light dark" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="theme-color" content="#fafafa" />
+        <Seo page={page} />
+        <script is:inline define:vars={{ TM: THEME_MAP, VARS: THEME_VARS }}>
+            // Runs before paint: no light/dark flash. Preference lives only in localStorage.
+            (() => {
+                const m = matchMedia("(prefers-color-scheme: dark)");
+                const read = (k) => {
+                    try {
+                        return JSON.parse(localStorage.getItem(k) || "{}");
+                    } catch {
+                        return {};
+                    }
+                };
+                // The app was called "ara" at first: its keys (ara.*) move to encriva.* once, so nobody loses their settings.
+                try {
+                    for (const k of Object.keys(localStorage))
+                        if (k.startsWith("ara.")) {
+                            const to = "encriva." + k.slice(4);
+                            if (localStorage.getItem(to) === null)
+                                localStorage.setItem(to, localStorage.getItem(k));
+                            localStorage.removeItem(k);
+                        }
+                } catch {}
+                // The accent was orange before; a theme switch could store it without anybody choosing it. Once, it makes way for the new default.
+                try {
+                    if (!localStorage.getItem("encriva.accent2")) {
+                        const o = read("encriva.settings.v1");
+                        if (/^#f15a27$/i.test(o.accent || "")) {
+                            delete o.accent;
+                            localStorage.setItem("encriva.settings.v1", JSON.stringify(o));
+                        }
+                        localStorage.setItem("encriva.accent2", "1");
+                    }
+                } catch {}
+                // The operator's look settings, as of the last visit: encriva.base are defaults, encriva.look cannot be changed.
+                const load = () => ({
+                    ...read("encriva.base"),
+                    ...read("encriva.settings.v1"),
+                    ...read("encriva.look"),
+                });
+                // Dark text on a light accent (pastel themes), white on the others.
+                const ink = (h) => {
+                    const c = [1, 3, 5]
+                        .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+                        .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+                    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.355 ? "#16161a" : "#ffffff";
+                };
+                // Theme and accent apply here too. Corners and text size do not: this page keeps its own shape,
+                // and the preview on the look page shows them.
+                const apply = () => {
+                    const s = load(),
+                        t = s.theme || "system",
+                        mine = t === "custom" && s.customTheme?.css ? s.customTheme : null,
+                        own = mine
+                            ? [mine.vars?.background || (mine.dark ? "#121214" : "#fafafa"), !!mine.dark]
+                            : Object.hasOwn(TM, t)
+                              ? TM[t]
+                              : null,
+                        dark = own ? own[1] : t === "dark" || (t !== "light" && m.matches),
+                        el = document.documentElement;
+                    el.classList.toggle("dark", dark);
+                    if (own) el.dataset.theme = t;
+                    else delete el.dataset.theme;
+                    // Only the colours of the user's own theme reach this page, so no CSS can lock them out of the settings.
+                    for (const k of VARS) {
+                        const v = mine?.vars?.[k];
+                        if (v) el.style.setProperty("--" + k, v);
+                        else el.style.removeProperty("--" + k);
+                    }
+                    if (/^#[0-9a-f]{6}$/i.test(s.accent || "")) {
+                        el.style.setProperty("--user-accent", s.accent);
+                        el.style.setProperty("--user-ink", ink(s.accent));
+                    } else {
+                        el.style.removeProperty("--user-accent");
+                        el.style.removeProperty("--user-ink");
+                    }
+                    document
+                        .querySelector('meta[name="theme-color"]')
+                        ?.setAttribute("content", own ? own[0] : dark ? "#121214" : "#fafafa");
+                };
+                window.__applyTheme = apply;
+                apply();
+                m.addEventListener("change", apply);
+            })();
+        </script>
+    </head>
+    <body class="bg-background text-foreground antialiased">
+        <slot />
+    </body>
 </html>

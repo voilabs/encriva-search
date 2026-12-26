@@ -6,25 +6,34 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export function base32(buf: Uint8Array): string {
-  let bits = 0, value = 0, out = '';
-  for (const b of buf) { value = (value << 8) | b; bits += 8; while (bits >= 5) { out += ABC[(value >>> (bits - 5)) & 31]; bits -= 5; } }
-  if (bits > 0) out += ABC[(value << (5 - bits)) & 31];
-  return out;
+    let bits = 0,
+        value = 0,
+        out = '';
+    for (const b of buf) {
+        value = (value << 8) | b;
+        bits += 8;
+        while (bits >= 5) {
+            out += ABC[(value >>> (bits - 5)) & 31];
+            bits -= 5;
+        }
+    }
+    if (bits > 0) out += ABC[(value << (5 - bits)) & 31];
+    return out;
 }
 
 export function deployKeys() {
-  const { publicKey, privateKey } = generateKeyPairSync('x25519');
-  const raw = (k: string | undefined) => Buffer.from(k!, 'base64url');
-  return {
-    secret: randomBytes(32).toString('hex'),
-    pub: base32(raw(publicKey.export({ format: 'jwk' }).x)),
-    priv: base32(raw(privateKey.export({ format: 'jwk' }).d)),
-  };
+    const { publicKey, privateKey } = generateKeyPairSync('x25519');
+    const raw = (k: string | undefined) => Buffer.from(k!, 'base64url');
+    return {
+        secret: randomBytes(32).toString('hex'),
+        pub: base32(raw(publicKey.export({ format: 'jwk' }).x)),
+        priv: base32(raw(privateKey.export({ format: 'jwk' }).d)),
+    };
 }
 
 if (import.meta.main) {
-  const k = deployKeys();
-  console.log(`On the server, in .env next to docker-compose.yml:
+    const k = deployKeys();
+    console.log(`On the server, in .env next to docker-compose.yml:
 
 DEPLOY_SECRET=${k.secret}
 DEPLOY_CLIENT_KEY=${k.pub}

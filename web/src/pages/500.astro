@@ -2,6 +2,7 @@
 import Page from "@/layouts/Page.astro";
 import ErrorPage from "@/components/ErrorPage";
 ---
+
 <Page page="/500">
-  <ErrorPage code={500} client:load />
+    <ErrorPage code={500} client:load />
 </Page>

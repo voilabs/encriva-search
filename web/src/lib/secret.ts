@@ -7,17 +7,43 @@ export const GCSE = "gcse";
 export const aiUse = (endpoint: string) => "ai " + endpoint.replace(/\/+$/, "");
 
 let info: Promise<{ id: string; spki: string }> | undefined;
-const server = () => (info ??= fetch("/api/seal-key").then((r) => { if (!r.ok) throw new Error("seal-key"); return r.json(); }).catch((e) => { info = undefined; throw e; }));
+const server = () =>
+    (info ??= fetch("/api/seal-key")
+        .then((r) => {
+            if (!r.ok) throw new Error("seal-key");
+            return r.json();
+        })
+        .catch((e) => {
+            info = undefined;
+            throw e;
+        }));
 
 /** True when the server can no longer open this key (it lost its private key, or the key came from another server). */
-export const isStale = async (k: string) => { try { return (await server()).id !== SEALED.exec(k)?.[1]; } catch { return false; } };
+export const isStale = async (k: string) => {
+    try {
+        return (await server()).id !== SEALED.exec(k)?.[1];
+    } catch {
+        return false;
+    }
+};
 
 /** Throws where the browser has no crypto (plain http on another machine): a key is never sent readable instead. */
 export async function seal(key: string, use: string): Promise<string> {
-  const { id, spki } = await server();
-  const enc = new TextEncoder();
-  const pub = await crypto.subtle.importKey("spki", Uint8Array.from(atob(spki), (c) => c.charCodeAt(0)), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
-  const tag = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(use)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const out = new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pub, enc.encode(tag + key)));
-  return `s1.${id}.${btoa(String.fromCharCode(...out)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+    const { id, spki } = await server();
+    const enc = new TextEncoder();
+    const pub = await crypto.subtle.importKey(
+        "spki",
+        Uint8Array.from(atob(spki), (c) => c.charCodeAt(0)),
+        { name: "RSA-OAEP", hash: "SHA-256" },
+        false,
+        ["encrypt"],
+    );
+    const tag = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(use)))]
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    const out = new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pub, enc.encode(tag + key)));
+    return `s1.${id}.${btoa(String.fromCharCode(...out))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "")}`;
 }

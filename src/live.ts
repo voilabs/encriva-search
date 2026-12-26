@@ -9,32 +9,35 @@ import { SPY } from './spymodes.js';
 
 /** What the bridge needs of Elysia's socket for one viewer. */
 export type ViewerSocket = {
-  id: string;
-  data: { query?: Record<string, string | undefined> };
-  raw: { send(d: string | Uint8Array): unknown };
-  close(code?: number, reason?: string): unknown;
+    id: string;
+    data: { query?: Record<string, string | undefined> };
+    raw: { send(d: string | Uint8Array): unknown };
+    close(code?: number, reason?: string): unknown;
 };
 type Bridge = { up: WebSocket; queue: string[]; ctx?: string };
 type Input = { t: string; dir?: string; url?: string; [k: string]: unknown };
 // Bun's WebSocket client takes headers; the DOM type that tsc also sees does not know that.
-const Upstream = WebSocket as unknown as new (url: string, o: { headers: Record<string, string> }) => WebSocket;
+const Upstream = WebSocket as unknown as new (
+    url: string,
+    o: { headers: Record<string, string> },
+) => WebSocket;
 
 // Main colours of the ready-made themes (web/src/styles/global.css): base, page, card, text, muted text, link.
 export const THEMES: Record<string, string> = {
-  black: 'dark #000000 #0d0d0d #f2f2f2 #a6a6a6 #9cc0ff',
-  white: 'light #ffffff #ffffff #111111 #595959 #1a44c2',
-  tokyo: 'dark #1a1b26 #1f2335 #c0caf5 #9aa5ce #7aa2f7',
-  catppuccin: 'dark #1e1e2e #262637 #cdd6f4 #a6adc8 #89b4fa',
-  dracula: 'dark #282a36 #313341 #f8f8f2 #b6bbd6 #8be9fd',
-  nord: 'dark #2e3440 #353c4a #eceff4 #bcc5d3 #9fd0df',
-  gruvbox: 'dark #282828 #32302f #ebdbb2 #bdae93 #8ec0b0',
-  rosepine: 'dark #191724 #1f1d2e #e0def4 #a5a1bd #9ccfd8',
-  latte: 'light #eff1f5 #ffffff #4c4f69 #565970 #1650c8',
-  solarized: 'light #fdf6e3 #fffbf0 #3b5059 #51676e #185d8d',
-  synthwave: 'dark #1a1033 #231642 #fbeaff #c9addf #5ee7ff',
-  phosphor: 'dark #050f07 #0a1a0e #b6ffc6 #6fcf88 #dfff7a',
-  amber: 'dark #120b02 #1b1205 #ffdca8 #d49c52 #ffb000',
-  pocket: 'light #c5d0a2 #d3dcb3 #1b2a12 #36482a #123a5c',
+    black: 'dark #000000 #0d0d0d #f2f2f2 #a6a6a6 #9cc0ff',
+    white: 'light #ffffff #ffffff #111111 #595959 #1a44c2',
+    tokyo: 'dark #1a1b26 #1f2335 #c0caf5 #9aa5ce #7aa2f7',
+    catppuccin: 'dark #1e1e2e #262637 #cdd6f4 #a6adc8 #89b4fa',
+    dracula: 'dark #282a36 #313341 #f8f8f2 #b6bbd6 #8be9fd',
+    nord: 'dark #2e3440 #353c4a #eceff4 #bcc5d3 #9fd0df',
+    gruvbox: 'dark #282828 #32302f #ebdbb2 #bdae93 #8ec0b0',
+    rosepine: 'dark #191724 #1f1d2e #e0def4 #a5a1bd #9ccfd8',
+    latte: 'light #eff1f5 #ffffff #4c4f69 #565970 #1650c8',
+    solarized: 'light #fdf6e3 #fffbf0 #3b5059 #51676e #185d8d',
+    synthwave: 'dark #1a1033 #231642 #fbeaff #c9addf #5ee7ff',
+    phosphor: 'dark #050f07 #0a1a0e #b6ffc6 #6fcf88 #dfff7a',
+    amber: 'dark #120b02 #1b1205 #ffdca8 #d49c52 #ffb000',
+    pocket: 'light #c5d0a2 #d3dcb3 #1b2a12 #36482a #123a5c',
 };
 
 const RENDER_URL = process.env.RENDER_URL || '';
@@ -46,52 +49,110 @@ const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ESC[c]!);
 
 export const LIVE_HEADERS = {
-  'content-type': 'text/html; charset=utf-8',
-  'cache-control': 'no-store',
-  'referrer-policy': 'no-referrer',
-  'x-content-type-options': 'nosniff',
-  'x-frame-options': 'DENY',
-  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+    'referrer-policy': 'no-referrer',
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    'content-security-policy':
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
-const ico = (p: string, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const SPK = '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>';
+const ico = (p: string, s = 16) =>
+    `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const SPK =
+    '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>';
 const I = {
-  back: ico('<path d="m15 18-6-6 6-6"/>'),
-  fwd: ico('<path d="m9 18 6-6-6-6"/>'),
-  reload: ico('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
-  lock: ico('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
-  on: ico(SPK + '<path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>'),
-  off: ico(SPK + '<path d="m22 9-6 6"/><path d="m16 9 6 6"/>'),
-  text: ico('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>'),
-  x: ico('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
-  shield: ico('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>', 14),
-  clock: ico('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', 14),
-  box: ico('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>', 14),
-  globe: ico('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>', 14),
-  monitor: ico('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>'),
-  eyeoff: ico('<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>'),
-  book: ico('<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>'),
-  copy: ico('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
-  image: ico('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>'),
-  here: ico('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
-  kb: ico('<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>'),
-  eye: ico('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>', 14),
+    back: ico('<path d="m15 18-6-6 6-6"/>'),
+    fwd: ico('<path d="m9 18 6-6-6-6"/>'),
+    reload: ico('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+    lock: ico('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+    on: ico(SPK + '<path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>'),
+    off: ico(SPK + '<path d="m22 9-6 6"/><path d="m16 9 6 6"/>'),
+    text: ico(
+        '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+    ),
+    x: ico('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+    shield: ico(
+        '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+        14,
+    ),
+    clock: ico('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', 14),
+    box: ico(
+        '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+        14,
+    ),
+    globe: ico(
+        '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+        14,
+    ),
+    monitor: ico('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>'),
+    eyeoff: ico(
+        '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+    ),
+    book: ico(
+        '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    ),
+    copy: ico(
+        '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    ),
+    image: ico(
+        '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    ),
+    here: ico('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
+    kb: ico(
+        '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+    ),
+    eye: ico(
+        '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+        14,
+    ),
 };
 
 export function livePage(tok: unknown, lang?: string): string | null {
-  const t = SV_TEXT(lang);
-  const url = unseal(tok);
-  if (!url || !liveEnabled()) return null;
-  let host = '', path = '';
-  try { const u = new URL(url); host = u.hostname.replace(/^www\./, ''); path = (u.pathname + u.search).replace(/^\/$/, ''); } catch {}
-  const J = JSON.stringify;
-  const plain = SPY.private ? viewPath(url, lang) : '';
-  const M = lang === 'en'
-    ? { here: 'Open here', live: 'Open in new isolated tab', priv: 'Open in private view', reader: 'Open in reader', copy: 'Copy link', img: 'Open image in private view', imgCopy: 'Copy image address', sel: 'Copy selected text', copied: 'Copied', kb: 'Keyboard', hint: 'Shift + right click: page menu' }
-    : { here: 'Burada aç', live: 'Yeni izole sekmede aç', priv: 'Gizli görünümde aç', reader: 'Okuyucuda aç', copy: 'Bağlantıyı kopyala', img: 'Görseli gizli görünümde aç', imgCopy: 'Görsel adresini kopyala', sel: 'Seçili metni kopyala', copied: 'Kopyalandı', kb: 'Klavye', hint: 'Shift + sağ tık: sayfanın menüsü' };
-  const steps = lang === 'en' ? ['Isolated box', 'Tor circuit', 'Page'] : ['İzole kutu', 'Tor devresi', 'Sayfa'];
-  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(host)} · ${esc(t.liveTitle)}</title>
+    const t = SV_TEXT(lang);
+    const url = unseal(tok);
+    if (!url || !liveEnabled()) return null;
+    let host = '',
+        path = '';
+    try {
+        const u = new URL(url);
+        host = u.hostname.replace(/^www\./, '');
+        path = (u.pathname + u.search).replace(/^\/$/, '');
+    } catch {}
+    const J = JSON.stringify;
+    const plain = SPY.private ? viewPath(url, lang) : '';
+    const M =
+        lang === 'en'
+            ? {
+                  here: 'Open here',
+                  live: 'Open in new isolated tab',
+                  priv: 'Open in private view',
+                  reader: 'Open in reader',
+                  copy: 'Copy link',
+                  img: 'Open image in private view',
+                  imgCopy: 'Copy image address',
+                  sel: 'Copy selected text',
+                  copied: 'Copied',
+                  kb: 'Keyboard',
+                  hint: 'Shift + right click: page menu',
+              }
+            : {
+                  here: 'Burada aç',
+                  live: 'Yeni izole sekmede aç',
+                  priv: 'Gizli görünümde aç',
+                  reader: 'Okuyucuda aç',
+                  copy: 'Bağlantıyı kopyala',
+                  img: 'Görseli gizli görünümde aç',
+                  imgCopy: 'Görsel adresini kopyala',
+                  sel: 'Seçili metni kopyala',
+                  copied: 'Kopyalandı',
+                  kb: 'Klavye',
+                  hint: 'Shift + sağ tık: sayfanın menüsü',
+              };
+    const steps =
+        lang === 'en' ? ['Isolated box', 'Tor circuit', 'Page'] : ['İzole kutu', 'Tor devresi', 'Sayfa'];
+    return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(host)} · ${esc(t.liveTitle)}</title>
 <script>(()=>{let s={};try{s={...JSON.parse(localStorage.getItem('encriva.base')||'{}'),...JSON.parse(localStorage.getItem('encriva.settings.v1')||'{}'),...JSON.parse(localStorage.getItem('encriva.look')||'{}')}}catch{}const T=${JSON.stringify(THEMES)},c=s.theme==='custom'&&s.customTheme?.css?s.customTheme:null,v=c?.vars||{},o=c?[c.dark?'dark':'light',v.background,v.card,v.foreground,v['muted-foreground'],v.link]:Object.hasOwn(T,s.theme)?T[s.theme].split(' '):null;const d=o?o[0]==='dark':s.theme==='dark'||(s.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);const r=document.documentElement;r.dataset.theme=d?'dark':'light';if(o)['--bg','--card','--fg','--mfg','--link'].forEach((k,i)=>o[i+1]&&r.style.setProperty(k,o[i+1]));if(/^#[0-9a-f]{6}$/i.test(s.accent||''))r.style.setProperty('--brand',s.accent);const R={sharp:'6px',medium:'12px',soft:'16px',pill:'20px'};r.style.setProperty('--r',R[s.radius]||R.pill)})()</script>
 <style>${fontCss()}
 :root{--bg:oklch(98.6% 0 0);--card:#fff;--muted:oklch(95.5% 0 0);--hover:oklch(93% 0 0);--fg:oklch(19% 0 0);--mfg:oklch(47% 0 0);--bd:oklch(19% 0 0/.09);--brand:#12A594;--brand-t:color-mix(in oklab,var(--brand) 78%,black);--link:oklch(45% .19 264);--ok:oklch(62% .17 150);--warn:oklch(74% .16 75);--r:12px;--ease:cubic-bezier(.23,1,.32,1);color-scheme:light}
@@ -389,42 +450,95 @@ ${plain ? `<a class="lnk hide-s" href="${esc(plain)}">${esc(t.title)} · ${esc(t
 
 // ---- WebSocket bridge: user <-> Encriva <-> renderer ----
 const ALLOWED = new Set(['mouse', 'wheel', 'key', 'nav', 'audio', 'ctx']);
-const okHttp = (u: unknown): u is string => typeof u === 'string' && /^https?:\/\//i.test(u) && u.length < 3000;
+const okHttp = (u: unknown): u is string =>
+    typeof u === 'string' && /^https?:\/\//i.test(u) && u.length < 3000;
 const ups = new Map<string, Bridge>();
 
 export const liveWs = {
-  async open(ws: ViewerSocket) {
-    const q = ws.data.query || {};
-    let url = '';
-    try { url = await checkTarget(unseal(String(q.t || '')) || ''); } catch {}
-    if (!url || !liveEnabled()) return ws.close(1008, 'bad target');
-    const up = new Upstream(RENDER_URL, { headers: SECRET ? { 'x-render-secret': SECRET } : {} });
-    up.binaryType = 'arraybuffer';
-    const s: Bridge = { up, queue: [] };
-    ups.set(ws.id, s);
-    up.onopen = () => { up.send(JSON.stringify({ t: 'open', url, w: Number(q.w) || 1280, h: Number(q.h) || 800, d: Number(q.d) || 1, mobile: q.m === '1' })); for (const m of s.queue) up.send(m); s.queue = []; };
-    up.onmessage = (e) => {
-      let d = e.data;
-      if (typeof d === 'string' && d.startsWith('{"t":"ctx"')) {
-        // Seal the link and image so the viewer can open them in new private or live tabs.
-        try { const c = JSON.parse(d); s.ctx = okHttp(c.href) ? c.href : ''; d = JSON.stringify({ ...c, hrefTok: s.ctx ? seal(s.ctx) : '', imgTok: okHttp(c.img) ? seal(c.img) : '' }); } catch { return; }
-      }
-      try { ws.raw.send(typeof d === 'string' ? d : new Uint8Array(d)); } catch {}
-    };
-    up.onclose = (e) => { ups.delete(ws.id); try { ws.close(e.code === 1006 ? 1013 : 1000); } catch {} };
-    up.onerror = () => { try { ws.close(1013, 'busy'); } catch {} };
-  },
-  message(ws: ViewerSocket, given: unknown) {
-    const s = ups.get(ws.id); if (!s) return;
-    let m = given as Input | null;
-    if (typeof given === 'string') { try { m = JSON.parse(given); } catch { return; } }
-    if (!m || typeof m !== 'object' || !ALLOWED.has(m.t)) return;
-    if (m.t === 'audio' && !SPY.sound) return;
-    if (m.t === 'nav' && m.dir === 'go') return; // the client never names a URL
-    if (m.t === 'nav' && m.dir === 'ctx') { if (!s.ctx) return; m = { t: 'nav', dir: 'go', url: s.ctx }; } // open the link the renderer itself reported
-    const raw = JSON.stringify(m);
-    if (raw.length > 2000) return;
-    s.up.readyState === 1 ? s.up.send(raw) : s.queue.length < 50 && s.queue.push(raw);
-  },
-  close(ws: ViewerSocket) { const s = ups.get(ws.id); ups.delete(ws.id); try { s?.up.close(); } catch {} },
+    async open(ws: ViewerSocket) {
+        const q = ws.data.query || {};
+        let url = '';
+        try {
+            url = await checkTarget(unseal(String(q.t || '')) || '');
+        } catch {}
+        if (!url || !liveEnabled()) return ws.close(1008, 'bad target');
+        const up = new Upstream(RENDER_URL, { headers: SECRET ? { 'x-render-secret': SECRET } : {} });
+        up.binaryType = 'arraybuffer';
+        const s: Bridge = { up, queue: [] };
+        ups.set(ws.id, s);
+        up.onopen = () => {
+            up.send(
+                JSON.stringify({
+                    t: 'open',
+                    url,
+                    w: Number(q.w) || 1280,
+                    h: Number(q.h) || 800,
+                    d: Number(q.d) || 1,
+                    mobile: q.m === '1',
+                }),
+            );
+            for (const m of s.queue) up.send(m);
+            s.queue = [];
+        };
+        up.onmessage = (e) => {
+            let d = e.data;
+            if (typeof d === 'string' && d.startsWith('{"t":"ctx"')) {
+                // Seal the link and image so the viewer can open them in new private or live tabs.
+                try {
+                    const c = JSON.parse(d);
+                    s.ctx = okHttp(c.href) ? c.href : '';
+                    d = JSON.stringify({
+                        ...c,
+                        hrefTok: s.ctx ? seal(s.ctx) : '',
+                        imgTok: okHttp(c.img) ? seal(c.img) : '',
+                    });
+                } catch {
+                    return;
+                }
+            }
+            try {
+                ws.raw.send(typeof d === 'string' ? d : new Uint8Array(d));
+            } catch {}
+        };
+        up.onclose = (e) => {
+            ups.delete(ws.id);
+            try {
+                ws.close(e.code === 1006 ? 1013 : 1000);
+            } catch {}
+        };
+        up.onerror = () => {
+            try {
+                ws.close(1013, 'busy');
+            } catch {}
+        };
+    },
+    message(ws: ViewerSocket, given: unknown) {
+        const s = ups.get(ws.id);
+        if (!s) return;
+        let m = given as Input | null;
+        if (typeof given === 'string') {
+            try {
+                m = JSON.parse(given);
+            } catch {
+                return;
+            }
+        }
+        if (!m || typeof m !== 'object' || !ALLOWED.has(m.t)) return;
+        if (m.t === 'audio' && !SPY.sound) return;
+        if (m.t === 'nav' && m.dir === 'go') return; // the client never names a URL
+        if (m.t === 'nav' && m.dir === 'ctx') {
+            if (!s.ctx) return;
+            m = { t: 'nav', dir: 'go', url: s.ctx };
+        } // open the link the renderer itself reported
+        const raw = JSON.stringify(m);
+        if (raw.length > 2000) return;
+        s.up.readyState === 1 ? s.up.send(raw) : s.queue.length < 50 && s.queue.push(raw);
+    },
+    close(ws: ViewerSocket) {
+        const s = ups.get(ws.id);
+        ups.delete(ws.id);
+        try {
+            s?.up.close();
+        } catch {}
+    },
 };
