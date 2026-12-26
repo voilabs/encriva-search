@@ -1,0 +1,21 @@
+# HTTP CONNECT proxy for the search backend (Bun fetch `proxy`). No SOCKS needed.
+# (SocksPort set below for the renderer)
+HTTPTunnelPort 0.0.0.0:8118 IsolateDestAddr
+DataDirectory /var/lib/tor
+# Rotate exits regularly so one blocked exit doesn't stick.
+MaxCircuitDirtiness 120
+NewCircuitPeriod 30
+# Avoid known-bad / heavily blocked exits as much as Tor allows.
+ExcludeExitNodes {??}
+StrictNodes 0
+Log notice stderr
+AvoidDiskWrites 1
+# SOCKS for the isolated live renderer (render container). Names resolve at the exit; each
+# session's credentials get their own circuit.
+SocksPort 0.0.0.0:9050 IsolateSOCKSAuth IsolateDestAddr
+SocksPolicy accept 172.16.0.0/12
+SocksPolicy accept 10.0.0.0/8
+SocksPolicy accept 192.168.0.0/16
+SocksPolicy reject *
+# The onion services (HiddenServiceDir/Port: Encriva, and the deployer with DEPLOY_CLIENT_KEY) are added by entrypoint.sh, which
+# looks up their IPs: Tor takes no host names there. ONION=off leaves Encriva's out.

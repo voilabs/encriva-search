@@ -1,0 +1,10 @@
+node_modules/
+web/node_modules/
+web/dist/
+web/.astro/
+.env
+data
+# local only
+graphify-out/cache/
+*.log
+.claude/

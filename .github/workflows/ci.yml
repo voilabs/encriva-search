@@ -1,0 +1,162 @@
+name: CI
+
+# Every push and pull request is tested. A push to main also builds the images into GHCR (private, like the
+# repository) and asks the server to run them. The server is reached only through its client-authorized
+# onion service (deploy/), so its address appears nowhere: not in this file, the secrets, the logs or GHCR.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # a manual run on main deploys all three images
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - name: Install (server)
+        run: bun install --frozen-lockfile
+      # Before the server's type check: it reads web/src/lib too, which imports React.
+      - name: Install (web)
+        working-directory: web
+        run: bun install --frozen-lockfile
+      - name: Type check (server)
+        run: bun run check
+      - name: Check translations
+        run: bun web/scripts/i18n.mjs
+      - name: Type check (web)
+        working-directory: web
+        run: bun run check
+      - name: Build (web)
+        working-directory: web
+        run: bun run build
+      - name: Tests including localized HTML
+        run: bun test
+
+  images:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      repo: ${{ steps.name.outputs.repo }}
+      encriva: ${{ steps.encriva.outputs.digest }}
+      tor: ${{ steps.tor.outputs.digest }}
+      render: ${{ steps.render.outputs.digest }}
+      services: ${{ steps.changed.outputs.services }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Image name
+        id: name
+        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build encriva
+        id: encriva
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: false
+          build-args: SOURCE_COMMIT=${{ github.sha }}
+          tags: |
+            ${{ steps.name.outputs.repo }}:${{ github.sha }}
+            ${{ steps.name.outputs.repo }}:latest
+          cache-from: type=gha,scope=encriva
+          cache-to: type=gha,scope=encriva,mode=max
+      - name: Build tor
+        id: tor
+        uses: docker/build-push-action@v6
+        with:
+          context: ./tor
+          push: true
+          provenance: false
+          tags: |
+            ${{ steps.name.outputs.repo }}-tor:${{ github.sha }}
+            ${{ steps.name.outputs.repo }}-tor:latest
+          cache-from: type=gha,scope=tor
+          cache-to: type=gha,scope=tor,mode=max
+      - name: Build render
+        id: render
+        uses: docker/build-push-action@v6
+        with:
+          context: ./render
+          push: true
+          provenance: false
+          tags: |
+            ${{ steps.name.outputs.repo }}-render:${{ github.sha }}
+            ${{ steps.name.outputs.repo }}-render:latest
+          cache-from: type=gha,scope=render
+          cache-to: type=gha,scope=render,mode=max
+      # Tor and the renderer are replaced only when their folder changed (or on a manual run): replacing
+      # Tor drops every open circuit, the deploy's own included.
+      - name: What to deploy
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          list=encriva
+          for s in render tor; do
+            if [ "$GITHUB_EVENT_NAME" != push ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null || ! git diff --quiet "$BEFORE" HEAD -- "$s/"; then
+              list="$list $s"
+            fi
+          done
+          echo "services=$list" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read # this job's token is what the server pulls with: read only, gone when the job ends
+    env:
+      DEPLOY_ONION: ${{ secrets.DEPLOY_ONION }}
+      DEPLOY_AUTH_KEY: ${{ secrets.DEPLOY_AUTH_KEY }}
+      DEPLOY_SECRET: ${{ secrets.DEPLOY_SECRET }}
+    steps:
+      - name: Secrets present
+        id: ready
+        run: |
+          if [ -n "$DEPLOY_ONION" ] && [ -n "$DEPLOY_AUTH_KEY" ] && [ -n "$DEPLOY_SECRET" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::DEPLOY_ONION, DEPLOY_AUTH_KEY or DEPLOY_SECRET is not set: the images are in GHCR, nothing was deployed"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok
+        with:
+          sparse-checkout: deploy
+      - name: Start Tor
+        if: steps.ready.outputs.ok
+        run: bash deploy/ci-tor.sh
+      - name: Deploy
+        if: steps.ready.outputs.ok
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_USER: ${{ github.actor }}
+          COMMIT: ${{ github.sha }}
+          REPO: ${{ needs.images.outputs.repo }}
+          SERVICES: ${{ needs.images.outputs.services }}
+          DIGEST_ENCRIVA: ${{ needs.images.outputs.encriva }}
+          DIGEST_TOR: ${{ needs.images.outputs.tor }}
+          DIGEST_RENDER: ${{ needs.images.outputs.render }}
+        run: bash deploy/request.sh

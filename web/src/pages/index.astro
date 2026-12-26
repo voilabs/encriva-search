@@ -1,0 +1,13 @@
+---
+import { T } from "@/lib/i18n";
+import AppLayout from "@/layouts/AppLayout.astro";
+import HomePage from "@/components/HomePage";
+---
+<AppLayout page="/">
+  <HomePage client:load />
+  <noscript>
+    <form method="post" action="/search" style="max-width:640px;margin:40vh auto 0;display:flex;gap:8px">
+      <input name="q" style="flex:1;padding:10px" placeholder={T("Ara")} /><button>{T("Ara")}</button>
+    </form>
+  </noscript>
+</AppLayout>

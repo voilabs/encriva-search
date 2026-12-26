@@ -1,0 +1,135 @@
+services:
+  encriva:
+    build:
+      context: .
+      args:
+        # the commit this image is built from, shown on /privacy so visitors can compare it with the source:
+        # SOURCE_COMMIT=$(git rev-parse HEAD) docker compose build
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+    image: encriva:latest
+    container_name: encriva
+    # ENC_* lines in .env set the defaults of the settings, ENC_DISABLED_SETTINGS locks them (see .env.example)
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:8888:8888"
+    environment:
+      TOR_PROXY: http://tor:8118
+      TOR_MODE: ${TOR_MODE:-fallback}   # fallback | prefer | always
+      GOOGLE_CSE_CX: ${GOOGLE_CSE_CX:-}     # built-in Google CSE engine (optional)
+      GOOGLE_CSE_KEY: ${GOOGLE_CSE_KEY:-}
+      RATE_LIMIT: ${RATE_LIMIT:-300}
+      RENDER_URL: ws://render:9300
+      RENDER_SECRET: ${RENDER_SECRET:?set RENDER_SECRET in .env, e.g. openssl rand -hex 32}
+    volumes:
+      - encriva-data:/data   # only the server's own keys, never user data
+      - onion:/onion:ro      # the onion address Tor publishes (no keys), shown on /privacy
+    networks: [default, render-ctl]
+    depends_on:
+      tor:
+        condition: service_started
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: none   # no access logs anywhere
+    mem_limit: 512m
+
+  tor:
+    build: ./tor
+    image: encriva-tor:latest
+    container_name: encriva-tor
+    restart: unless-stopped
+    # Not published to the host: only reachable from the encriva container.
+    expose: ["8118"]
+    environment:
+      ONION: ${ONION:-on}   # on: an onion address for this server, so visitors can hide their IP from it too
+      DEPLOY_CLIENT_KEY: ${DEPLOY_CLIENT_KEY:-}   # set: a second onion service, for the deployer, open only to the CI
+    volumes:
+      - tor-data:/var/lib/tor   # also the onion service's keys: its address stays the same
+      - onion:/onion
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: none
+    mem_limit: 256m
+    networks: [default, render-egress, deploy]
+
+  # Live SpyView renderer: site scripts run only here. No internet route: its only networks are
+  # internal ones, to the Encriva server (control) and to Tor (egress). One Chromium per session.
+  render:
+    build: ./render
+    image: encriva-render:latest
+    container_name: encriva-render
+    restart: unless-stopped
+    environment:
+      RENDER_PROXY: socks5://tor:9050
+      RENDER_MAX: ${ENC_LIVE_SESSIONS:-3}
+      RENDER_IDLE_MIN: ${ENC_LIVE_IDLE_MIN:-5}
+      RENDER_MAX_MIN: ${ENC_LIVE_MAX_MIN:-20}
+      RENDER_QUALITY: ${ENC_LIVE_QUALITY:-65}
+      RENDER_SECRET: ${RENDER_SECRET:?set RENDER_SECRET in .env, e.g. openssl rand -hex 32}
+      RENDER_NO_SANDBOX: ${RENDER_NO_SANDBOX:-0}
+    networks: [render-ctl, render-egress]
+    depends_on:
+      tor:
+        condition: service_started
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777", "/home/bun:size=64m,uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    # Bounding set only (the user is not root): lets Chromium's own sandbox chroot inside its namespace.
+    cap_add: [SYS_CHROOT]
+    # Docker's default seccomp profile plus user namespaces, so Chromium's own sandbox can run.
+    security_opt: [no-new-privileges:true, "seccomp=./render/seccomp.json"]
+    shm_size: 256m
+    mem_limit: ${ENC_LIVE_MEMORY:-1536m}
+    cpus: 2
+    pids_limit: 512
+    logging:
+      driver: none
+
+  # Deploys from GitHub Actions (README, "Deploying from GitHub"): docker compose --profile deploy up -d.
+  # Its only network is internal, shared with Tor: the CI reaches it through a client-authorized onion
+  # service and it pulls images through Tor, so no step of a deploy shows this server's address.
+  deployer:
+    build: ./deploy
+    image: encriva-deployer:latest
+    container_name: encriva-deployer
+    profiles: [deploy]
+    restart: unless-stopped
+    environment:
+      DEPLOY_SECRET: ${DEPLOY_SECRET:-}
+      DEPLOY_REPO: ${DEPLOY_REPO:-ghcr.io/voilabs/encriva-search}
+      DEPLOY_DIR: ${DEPLOY_DIR:-}
+      DEPLOY_PROXY: socks5://tor:9050
+    # The folder with this file, at the same path as on the host: Compose passes host paths to Docker.
+    working_dir: ${DEPLOY_DIR:-/srv/unset}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DEPLOY_DIR:-./deploy}:${DEPLOY_DIR:-/srv/unset}:ro
+      - deployer-work:/work   # images while they load
+    networks: [deploy]
+    depends_on:
+      tor:
+        condition: service_started
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+
+networks:
+  default: {}
+  deploy:
+    internal: true
+  render-ctl:
+    internal: true
+  render-egress:
+    internal: true
+
+volumes:
+  encriva-data:
+  tor-data:
+  onion:
+  deployer-work:

@@ -1,0 +1,96 @@
+# Encriva for Dokploy: a Docker Compose service from this repository (provider GitHub, Compose Path
+# ./deploy/dokploy-compose.yml). Nothing is built on the server: the images come from GHCR, built by Actions.
+# - Auto Deploy off: a push would redeploy before Actions has built the new images.
+# - Environment tab: the .env lines (APP_URL, RENDER_SECRET, API keys…). Dokploy writes them to .env here.
+# - Domains tab: service "encriva", port 8888. APP_URL must be that domain.
+# - Registry: ghcr.io with a read:packages token, or `docker login ghcr.io` on the server.
+# The clone and the pulls come from the server itself, so GitHub sees its address.
+
+services:
+  encriva:
+    image: ghcr.io/voilabs/encriva-search:latest
+    pull_policy: always
+    env_file:
+      - path: .env
+        required: false
+    expose: ["8888"]   # Traefik reaches it through dokploy-network; nothing is published on the host
+    environment:
+      TOR_PROXY: http://tor:8118
+      TOR_MODE: ${TOR_MODE:-fallback}
+      GOOGLE_CSE_CX: ${GOOGLE_CSE_CX:-}
+      GOOGLE_CSE_KEY: ${GOOGLE_CSE_KEY:-}
+      RATE_LIMIT: ${RATE_LIMIT:-300}
+      RENDER_URL: ws://render:9300
+      RENDER_SECRET: ${RENDER_SECRET:?set RENDER_SECRET in Environment}
+    volumes:
+      - encriva-data:/data
+      - onion:/onion:ro
+    networks: [default, render-ctl]
+    depends_on:
+      tor:
+        condition: service_started
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: none
+    mem_limit: 512m
+
+  tor:
+    image: ghcr.io/voilabs/encriva-search-tor:latest
+    pull_policy: always
+    restart: unless-stopped
+    expose: ["8118"]
+    environment:
+      ONION: ${ONION:-on}
+    volumes:
+      - tor-data:/var/lib/tor
+      - onion:/onion
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: none
+    mem_limit: 256m
+    networks: [default, render-egress]
+
+  render:
+    image: ghcr.io/voilabs/encriva-search-render:latest
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      RENDER_PROXY: socks5://tor:9050
+      RENDER_MAX: ${ENC_LIVE_SESSIONS:-3}
+      RENDER_IDLE_MIN: ${ENC_LIVE_IDLE_MIN:-5}
+      RENDER_MAX_MIN: ${ENC_LIVE_MAX_MIN:-20}
+      RENDER_QUALITY: ${ENC_LIVE_QUALITY:-65}
+      RENDER_SECRET: ${RENDER_SECRET:?set RENDER_SECRET in Environment}
+      RENDER_NO_SANDBOX: ${RENDER_NO_SANDBOX:-0}
+    networks: [render-ctl, render-egress]
+    depends_on:
+      tor:
+        condition: service_started
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777", "/home/bun:size=64m,uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    cap_add: [SYS_CHROOT]
+    security_opt: [no-new-privileges:true, "seccomp=../render/seccomp.json"]
+    shm_size: 256m
+    mem_limit: ${ENC_LIVE_MEMORY:-1536m}
+    cpus: 2
+    pids_limit: 512
+    logging:
+      driver: none
+
+networks:
+  default: {}
+  render-ctl:
+    internal: true
+  render-egress:
+    internal: true
+
+volumes:
+  encriva-data:
+  tor-data:
+  onion:

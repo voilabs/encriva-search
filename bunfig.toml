@@ -1,0 +1,3 @@
+[test]
+# Runs before every test file: keeps the operator's .env (public address, telemetry) out of tests.
+preload = ["./test/setup.js"]

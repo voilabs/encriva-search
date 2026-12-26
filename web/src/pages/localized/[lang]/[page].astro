@@ -1,0 +1,16 @@
+---
+// Internal build variants. The HTTP server serves these at the original URLs.
+import { UI_CODES } from "@/lib/i18n";
+import { PAGE_PATHS } from "../../../../../src/seo-text";
+
+export function getStaticPaths() {
+  const views = import.meta.glob("../../*.astro", { eager: true, import: "default" });
+  return UI_CODES.filter((lang) => lang !== "tr").flatMap((lang) =>
+    PAGE_PATHS.map((path) => {
+      const page = path.slice(1) || "index";
+      return { params: { lang, page }, props: { View: views["../../" + page + ".astro"] } };
+    }));
+}
+const { View } = Astro.props;
+---
+<View />

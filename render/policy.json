@@ -1,0 +1,19 @@
+{
+  "URLBlocklist": ["file://*", "chrome://*", "chrome-extension://*", "devtools://*", "view-source:*", "ftp://*", "ws://localhost*", "http://localhost*", "https://localhost*"],
+  "DownloadRestrictions": 3,
+  "PasswordManagerEnabled": false,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "PrintingEnabled": false,
+  "SpellcheckEnabled": false,
+  "TranslateEnabled": false,
+  "SafeBrowsingProtectionLevel": 0,
+  "MetricsReportingEnabled": false,
+  "BackgroundModeEnabled": false,
+  "WebRtcIPHandling": "disable_non_proxied_udp",
+  "DefaultGeolocationSetting": 2,
+  "DefaultNotificationsSetting": 2,
+  "AudioCaptureAllowed": false,
+  "VideoCaptureAllowed": false,
+  "ScreenCaptureAllowed": false
+}

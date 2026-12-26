@@ -1,0 +1,346 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+/* ---- Encriva tokens (see .claude/skills/ose-design) ----
+   Pure black/gray ramp; turquoise is primary; #12A594 is the only accent and lives in
+   the logo, selection, focus and active states. Surfaces stay neutral. */
+:root, .force-light {
+  --radius: 0.625rem;
+  --home-glow: 30%; --background: oklch(98.6% 0 0);
+  --foreground: oklch(19% 0 0);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(19% 0 0);
+  --popover: oklch(100% 0 0);
+  --popover-foreground: oklch(19% 0 0);
+  --primary: var(--user-accent, #12A594);
+  --primary-foreground: var(--user-ink, #ffffff);
+  --secondary: oklch(95.5% 0 0);
+  --secondary-foreground: oklch(19% 0 0);
+  --muted: oklch(95.5% 0 0);
+  --muted-foreground: oklch(47% 0 0);
+  --accent: oklch(95.5% 0 0);
+  --accent-foreground: oklch(19% 0 0);
+  --border: oklch(19% 0 0 / 9%);
+  --input: oklch(19% 0 0 / 14%);
+  --ring: var(--user-accent, #12A594);
+  --brand: var(--user-accent, #12A594);
+  --brand-text: color-mix(in oklab, var(--user-accent, #12A594) 78%, black);   /* accent as text on light: AA contrast */
+  --brand-ink: var(--user-ink, #ffffff);
+  --brand-muted: color-mix(in oklab, var(--user-accent, #12A594) 10%, white);
+  --link: oklch(45% 0.19 264);
+  --link-visited: oklch(44% 0.15 310);
+}
+.dark {
+  --home-glow: 46%; --background: #121214;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --popover: #202023;
+  --popover-foreground: #fafafa;
+  --primary: var(--user-accent, #12A594);
+  --primary-foreground: var(--user-ink, #ffffff);
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --border: #2e2e33;
+  --input: oklch(100% 0 0 / 14%);
+  --ring: var(--user-accent, #12A594);
+  --brand: var(--user-accent, #12A594);
+  --brand-text: oklch(from var(--user-accent, #12A594) max(l, 0.74) c h);
+  --brand-ink: var(--user-ink, #ffffff);
+  --brand-muted: #27272a;
+  --link: oklch(80% 0.125 258);
+  --link-visited: oklch(78% 0.13 312);
+}
+/* ---- Ready-made themes (lib/themes.ts) ----
+   They sit on top of .dark or the light tokens; the settings page uses the same selectors for its
+   previews, so this is the only place with their colours. */
+[data-theme] {
+  --card-foreground: var(--foreground); --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground); --accent-foreground: var(--foreground);
+  --secondary: var(--muted); --accent: var(--muted); --brand-muted: var(--muted);
+  --border: color-mix(in oklab, var(--foreground) 11%, transparent);
+  --input: color-mix(in oklab, var(--foreground) 16%, transparent);
+}
+[data-theme="black"] { --background: #000000; --foreground: #f2f2f2; --card: #0d0d0d; --popover: #141414; --muted: #1c1c1c; --muted-foreground: #a6a6a6; --link: #9cc0ff; --link-visited: #d0aef5; }
+[data-theme="white"] { --background: #ffffff; --foreground: #111111; --card: #ffffff; --popover: #ffffff; --muted: #f3f3f3; --muted-foreground: #595959; --link: #1a44c2; --link-visited: #6b2fa0; }
+[data-theme="tokyo"] { --background: #1a1b26; --foreground: #c0caf5; --card: #1f2335; --popover: #24283b; --muted: #292e42; --muted-foreground: #9aa5ce; --link: #7aa2f7; --link-visited: #bb9af7; }
+[data-theme="catppuccin"] { --background: #1e1e2e; --foreground: #cdd6f4; --card: #262637; --popover: #2a2a3c; --muted: #313244; --muted-foreground: #a6adc8; --link: #89b4fa; --link-visited: #cba6f7; }
+[data-theme="dracula"] { --background: #282a36; --foreground: #f8f8f2; --card: #313341; --popover: #343746; --muted: #44475a; --muted-foreground: #b6bbd6; --link: #8be9fd; --link-visited: #cdaefb; }
+[data-theme="nord"] { --background: #2e3440; --foreground: #eceff4; --card: #353c4a; --popover: #3b4252; --muted: #434c5e; --muted-foreground: #bcc5d3; --link: #9fd0df; --link-visited: #d8b9d4; }
+[data-theme="gruvbox"] { --background: #282828; --foreground: #ebdbb2; --card: #32302f; --popover: #3c3836; --muted: #45403d; --muted-foreground: #bdae93; --link: #8ec0b0; --link-visited: #dc9cb0; }
+[data-theme="rosepine"] { --background: #191724; --foreground: #e0def4; --card: #1f1d2e; --popover: #26233a; --muted: #2b2840; --muted-foreground: #a5a1bd; --link: #9ccfd8; --link-visited: #c4a7e7; }
+[data-theme="latte"] { --background: #eff1f5; --foreground: #4c4f69; --card: #ffffff; --popover: #ffffff; --muted: #e2e5ec; --muted-foreground: #565970; --link: #1650c8; --link-visited: #7a2fdc; }
+[data-theme="solarized"] { --background: #fdf6e3; --foreground: #3b5059; --card: #fffbf0; --popover: #fffbf0; --muted: #eee8d5; --muted-foreground: #51676e; --link: #185d8d; --link-visited: #5f4aa3; }
+/* Retro: a neon sunset, two CRT monitors and a four-shade pocket console. */
+[data-theme="synthwave"] { --background: #1a1033; --foreground: #fbeaff; --card: #231642; --popover: #2a1a4d; --muted: #311f59; --muted-foreground: #c9addf; --link: #5ee7ff; --link-visited: #ffa8dd; }
+[data-theme="phosphor"] { --background: #050f07; --foreground: #b6ffc6; --card: #0a1a0e; --popover: #0e2213; --muted: #132b19; --muted-foreground: #6fcf88; --link: #dfff7a; --link-visited: #86d9c6; }
+[data-theme="amber"] { --background: #120b02; --foreground: #ffdca8; --card: #1b1205; --popover: #22170a; --muted: #2b1d0c; --muted-foreground: #d49c52; --link: #ffb000; --link-visited: #f0c98a; }
+[data-theme="pocket"] { --background: #c5d0a2; --foreground: #1b2a12; --card: #d3dcb3; --popover: #dae2bd; --muted: #b7c492; --muted-foreground: #36482a; --link: #123a5c; --link-visited: #5a2f1f; }
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-vivid: var(--vivid); /* filled switches and the current settings page */
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-text: var(--brand-text);
+  --color-brand-muted: var(--brand-muted);
+  --color-link: var(--link);
+  --color-link-visited: var(--link-visited);
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@layer base {
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; } /* scrollbars and form controls follow the chosen theme, not the system */
+  html, body { overflow-x: clip; }
+  body { font-size: 15px; line-height: 1.5; font-feature-settings: 'ss01'; }
+  a[href], button:not(:disabled), select:not(:disabled), summary, label:has(input, select), input:is([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"]):not(:disabled),
+  :is([role="button"], [role="switch"], [role="tab"], [role="option"], [role="radio"], [role="checkbox"], [role="menuitem"]):not([aria-disabled="true"]) { cursor: pointer; }
+  ::selection { background: var(--brand); color: var(--brand-ink); }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  html.theme-anim, html.theme-anim * { transition: background-color .2s, border-color .2s, color .2s !important; }
+  /* Another interface language is loading: hide the previous language for a moment (see the page bootstrap). */
+  html.i18n-wait body { visibility: hidden; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .26s cubic-bezier(0.23, 1, 0.32, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  html.theme-anim, html.theme-anim * { transition: none !important; }
+}
+
+@keyframes setting-flash { 0%, 60% { background-color: color-mix(in oklab, var(--brand) 12%, transparent); } 100% { background-color: transparent; } }
+.setting-flash { animation: setting-flash 1.6s ease-out; }
+
+/* Home search box while it asks the AI mode: a saber of light in three tones of the accent runs around the
+   outline over a faint ring that keeps the box's shape. The saber is components/AiSaber.tsx: dashes on an SVG
+   outline, so it moves at one speed along the whole edge; a blurred copy behind the box is its glow. */
+@keyframes ai-in { from { opacity: 0; } }
+@keyframes ai-saber { from { stroke-dashoffset: calc(var(--l) * 1px); } to { stroke-dashoffset: calc((var(--l) - 100) * 1px); } } /* px: Chrome rejects a unitless calc here; pathLength still scales it */
+.ai-ring {
+  --ai-deep: oklch(from var(--brand) calc(l * 0.72) calc(c * 1.1) calc(h - 18));
+  --ai-mid: var(--brand);
+  --ai-light: oklch(from var(--brand) min(calc(l * 1.25), 0.94) calc(c * 0.9) calc(h + 18));
+}
+.ai-ring::before {
+  content: ""; position: absolute; inset: -2px; padding: 2px; border-radius: inherit; pointer-events: none;
+  background: color-mix(in oklab, var(--brand) 22%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ai-in 0.35s ease-out;
+}
+.ai-saber { position: absolute; left: -2px; top: -2px; overflow: visible; pointer-events: none; animation: ai-in 0.35s ease-out; }
+.ai-saber-dash { animation: ai-saber 1.6s linear infinite; }
+/* The glow lies behind the box, which is opaque in this state (the form makes the stacking context). */
+.ai-saber-glow { z-index: -1; filter: blur(7px); opacity: 0.75; }
+.dark .ai-saber-glow { opacity: 0.95; }
+.ai-saber-glow .ai-saber-dash { stroke-width: 5px; }
+.ai-saber-still .ai-saber-dash { animation: none; stroke-dashoffset: calc((var(--l) - 30) * 1px); }
+@media (prefers-reduced-motion: reduce) { .ai-saber-dash { animation: none; stroke-dashoffset: calc((var(--l) - 30) * 1px); } }
+
+/* Three dots in the "go to the end" button while an answer is still being written. */
+.ai-dots { display: flex; gap: 3px; }
+.ai-dots i { width: 4px; height: 4px; border-radius: 9999px; background: var(--brand); animation: ai-dot 1.1s ease-in-out infinite; }
+.ai-dots i:nth-child(2) { animation-delay: 0.15s; }
+.ai-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ai-dot { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .ai-dots i { animation: none; } }
+
+/* "Hap" corner style: controls marked data-pill become fully round. */
+html.pill [data-pill] { border-radius: 9999px; }
+html.pill [data-pill-pop] { border-radius: 1.75rem; }
+html.pill :is(a, button):is(.h-8, .h-9, .h-10, .h-11):not([role="switch"]),
+html.pill [role="radiogroup"], html.pill [role="radio"], html.pill [role="radio"] > span,
+html.pill input:not([type="range"]):not([type="checkbox"]):not([type="file"]), html.pill select { border-radius: 9999px; }
+
+html.pill [data-menu]{border-radius:1.35rem}
+html.pill [data-menu-item]:not([data-menu-tile]){border-radius:9999px}
+html.pill [data-menu-tile]{border-radius:.85rem}
+
+/* ---- Looks of the search pages (lib/layout.ts) ----
+   The settings page carries no data-layout and shows the kit values; its preview carries the chosen one. */
+:root, .force-light {
+  --seg: color-mix(in srgb, var(--foreground) 5%, transparent); --seg-hover: color-mix(in srgb, var(--foreground) 8%, transparent); --seg-gap: 2px; --seg-in: calc(var(--radius) * 0.6);
+  --ctl: color-mix(in srgb, var(--foreground) 5%, transparent); --ctl-hover: color-mix(in srgb, var(--foreground) 8%, transparent); --icon-r: 9999px; --ctl-r: 9999px; --ctl-in: 9999px;
+  --vivid: oklch(from var(--brand) calc(l * 0.97) calc(c * 1.2) h); --vivid-ink: var(--brand-ink);
+}
+/* The default dark theme keeps cards close to the page; ready-made themes need a stronger step. */
+[data-theme] { --seg-a: 8.5%; --seg-h: 12%; --seg-b: 5.5%; --seg-i: 9%; }
+.dark { --vivid: oklch(from var(--brand) calc(l * 0.97) calc(c * 1.2) h); --vivid-ink: var(--brand-ink); --seg: rgb(255 255 255 / var(--seg-a, 3.6%)); --seg-hover: rgb(255 255 255 / var(--seg-h, 7%)); --ctl: rgb(255 255 255 / 9%); --ctl-hover: rgb(255 255 255 / 14%); }
+
+[data-layout="classic"], [data-layout="classic"] .force-light { --seg: color-mix(in srgb, var(--foreground) 4.5%, transparent); --seg-gap: 4px; }
+.dark[data-layout="classic"], .dark [data-layout="classic"], [data-layout="classic"] .dark { --seg: rgb(255 255 255 / var(--seg-b, 3.6%)); --seg-hover: rgb(255 255 255 / var(--seg-i, 7%)); }
+
+/* A list of single-line rows: the big panel corners would round a 48px row into a half pill, so the outer corner is a step over the inner one. */
+.look-list.look-stack { --list-r: calc(var(--radius) * 1.25); border-radius: var(--list-r); }
+.look-list > :first-child { border-top-left-radius: var(--list-r); border-top-right-radius: var(--list-r); }
+.look-list > :last-child { border-bottom-left-radius: var(--list-r); border-bottom-right-radius: var(--list-r); }
+
+/* ---- Phones ---- */
+/* iOS zooms into any field under 16px when it gets focus; touch devices get 16px fields. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: max(16px, 1em); }
+}
+/* With viewport-fit=cover, keep content out of the notch and rounded corners in landscape. */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+/* No grey flash on tap; long-press menus still work. */
+html { -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+
+/* Select menu. Its surface is the page with the same white veil as the rows and buttons around it, one step
+   lighter, so it reads as lying above them in every theme. */
+.select-menu { background: var(--popover); }
+.dark .select-menu { background: color-mix(in srgb, white 14%, var(--background)); }
+/* The list fades out at an edge that has more behind it, in place of a scrollbar. */
+.select-list { scrollbar-width: none; --t: 0px; --b: 0px; mask-image: linear-gradient(#0000, #000 var(--t), #000 calc(100% - var(--b)), #0000); }
+.select-list::-webkit-scrollbar { display: none; }
+.select-list[data-up] { --t: 28px; }
+.select-list[data-down] { --b: 36px; }
+
+/* Panels scroll in ScrollArea (components/ui/scroll-area.tsx). The page itself, text boxes and small menus keep
+   the browser's scrolling with a thumb of the same look: slim, rounded, no track and no arrows. */
+@media (min-width: 40rem) { html:has(.page-scroll) { overflow: hidden; } } /* the page itself never scrolls there */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 48px; border: 3px solid transparent; border-radius: 99px; background: color-mix(in oklab, var(--foreground) 20%, transparent) content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--foreground) 38%, transparent); }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent; } }
+
+/* ---- Corners (Ayarlar → Köşeler) ----
+   "pill" keeps every control fully round. The other corner styles round controls by the chosen radius, scaled
+   up a little since controls are smaller than cards. Anything written as rounded-full follows too, so no
+   control stays a pill by accident; a small dot keeps its circle anyway (its radius is over half its size).
+   The settings page keeps its own shape (its bootstrap sets no corners), and map pins keep theirs. */
+html:not(.pill)[style*="--radius"], html:not(.pill)[style*="--radius"] .force-light { --icon-r: calc(var(--radius) * 1.2); --ctl-r: calc(var(--radius) * 1.4); --ctl-in: calc(var(--radius) * 1.1); }
+html:not(.pill)[style*="--radius"] .rounded-full:not([data-map] *) { border-radius: var(--ctl-r); }
